@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Alert</title>
+    
+    <!-- FONTS -->
+    <link href="https://fonts.googleapis.com/css2?family=VT323&family=Pacifico&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- GLOBAL SETUP --- */
+        body {
+            background-color: #000;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 1.5s ease-in-out;
+            font-family: 'VT323', monospace;
+        }
+
+        /* --- PART 1: THE HACKER TERMINAL --- */
+        .terminal-font {
+            font-family: 'VT323', monospace;
+            color: #0f0;
+            text-shadow: 0 0 5px #0f0;
+        }
+
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #terminal {
+            width: 85%;
+            max-width: 800px;
+            font-size: 1.4rem;
+            z-index: 2;
+        }
+
+        .cursor {
+            display: inline-block; width: 10px; height: 20px;
+            background-color: #0f0;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .btn-container {
+            margin-top: 30px; display: flex; gap: 20px;
+            position: relative; height: 100px;
+        }
+
+        button.hack-btn {
+            background: transparent; border: 2px solid #0f0; color: #0f0;
+            font-family: 'VT323', monospace; font-size: 1.5rem;
+            padding: 10px 20px; cursor: pointer;
+            box-shadow: 0 0 5px #0f0; transition: 0.3s;
+        }
+        button.hack-btn:hover { background: #0f0; color: #000; }
+
+        #no-btn { position: absolute; left: 240px; }
+
+        /* --- PART 2: THE FLOWER POPUP --- */
+        #flower-wrapper {
+            display: none; /* Hidden initially */
+            position: relative;
+            z-index: 20;
+            animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .flower-card {
+            background: rgba(255, 255, 255, 0.95);
+            width: 350px;
+            max-width: 90vw;
+            padding: 40px 20px;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(255, 105, 180, 0.5);
+            font-family: 'Quicksand', sans-serif;
+            text-align: center;
+            border: 4px solid #ffb7b2;
+        }
+
+        .flower-card h1 {
+            font-family: 'Pacifico', cursive;
+            color: #ff69b4;
+            font-size: 2.5rem;
+            margin: 0;
+            margin-bottom: 10px;
+        }
+
+        .flower-card p {
+            color: #555;
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        .main-flower {
+            font-size: 6rem;
+            margin: 10px 0;
+            display: inline-block;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.1));
+            animation: bloom 2s infinite ease-in-out;
+        }
+
+        @keyframes bloom {
+            0% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.2) rotate(5deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* --- ANIMATIONS FOR BACKGROUND --- */
+        
+        /* 1. Falling Flowers (Gravity) */
+        .falling-flower {
+            position: fixed;
+            top: -10vh;
+            font-size: 2rem;
+            z-index: 15;
+            animation: fall linear forwards;
+            pointer-events: none;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(110vh) rotate(360deg); }
+        }
+
+        /* 2. Flying Butterflies (Anti-Gravity / Floating) */
+        .flying-butterfly {
+            position: fixed;
+            bottom: -10vh; /* Start at bottom */
+            font-size: 2.5rem;
+            z-index: 16;
+            pointer-events: none;
+            /* Uses CSS var set in JS for random trajectory */
+            animation: flyUp linear forwards; 
+        }
+
+        .inner-butterfly {
+            display: block;
+            animation: flutter 0.2s infinite alternate;
+        }
+
+        @keyframes flyUp {
+            0% {
+                transform: translate(0, 0) scale(0.5);
+                opacity: 0;
+            }
+            10% { opacity: 1; }
+            100% {
+                /* Moves to a random X position defined by --destX */
+                transform: translate(var(--destX), -120vh) scale(1.2);
+                opacity: 1;
+            }
+        }
+
+        @keyframes flutter {
+            0% { transform: rotate(-10deg); }
+            100% { transform: rotate(10deg); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- SCANLINES OVERLAY -->
+    <div class="scanlines" id="scanlines"></div>
+
+    <!-- TERMINAL SCREEN -->
+    <div id="terminal" class="terminal-font">
+        <div id="console-output"></div>
+        <div id="interaction" style="display:none;">
+            <p style="color: #ff69b4;">>> SYSTEM MESSAGE: INCOMING DELIVERY...</p>
+            <p style="color: #fff;">>> SENDER: ATHLIN</p>
+            <p style="color: #fff;">>> PACKAGE: VIRTUAL_BOUQUET.zip</p>
+            <p style="color: #fff;">>> WILL YOU ACCEPT?</p>
+            <div class="btn-container">
+                <button id="yes-btn" class="hack-btn">[ ACCEPT_FLOWERS ]</button>
+                <button id="no-btn" class="hack-btn">[ RETURN TO SENDER ]</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FLOWER POPUP SCREEN -->
+    <div id="flower-wrapper">
+        <div class="flower-card">
+            <div class="main-flower">💐</div>
+            <h1>Flowers Accepted!</h1>
+            <p>Scanning complete: You deserve these.</p>
+            <p style="font-size: 0.9rem; color: #888;">(Sent with love from Athlin)</p>
+        </div>
+    </div>
+
+    <script>
+        // --- LOGIC ---
+        const output = document.getElementById('console-output');
+        const terminal = document.getElementById('terminal');
+        const interaction = document.getElementById('interaction');
+        const yesBtn = document.getElementById('yes-btn');
+        const noBtn = document.getElementById('no-btn');
+        const flowerWrapper = document.getElementById('flower-wrapper');
+        const scanlines = document.getElementById('scanlines');
+
+        // Boot Sequence
+        const bootSequence = [
+            { text: "⚠ SYSTEM ALERT: INCOMING CONNECTION ⚠", color: "red", delay: 100 },
+            { text: "Tracking Package ID: ATHLIN-1402...", delay: 800 },
+            { text: "Verifying sender signature... [MATCH: ATHLIN]", delay: 1800 },
+            { text: "> Deleting loneliness... [OK]", delay: 3000 },
+            { text: "> Awakening butterflies... [OK]", delay: 4200 },
+            { text: "> Bundling petals... [OK]", delay: 5200 },
+            { text: "🌷 DELIVERY READY 🌷", color: "#ff69b4", delay: 6500 }
+        ];
+
+        async function typeLine(text, color) {
+            const p = document.createElement('p');
+            if(color) p.style.color = color;
+            output.appendChild(p);
+            
+            const cursor = document.createElement('span');
+            cursor.className = 'cursor';
+            p.appendChild(cursor);
+
+            for (let i = 0; i < text.length; i++) {
+                p.insertBefore(document.createTextNode(text[i]), cursor);
+                await new Promise(r => setTimeout(r, 30)); 
+            }
+            p.removeChild(cursor);
+        }
+
+        async function startBoot() {
+            await new Promise(r => setTimeout(r, 100));
+            for (let line of bootSequence) {
+                await new Promise(r => setTimeout(r, line.delay - (line.prevDelay || 0)));
+                await typeLine(line.text, line.color);
+                window.scrollTo(0, document.body.scrollHeight);
+            }
+            interaction.style.display = 'block';
+            window.scrollTo(0, document.body.scrollHeight);
+        }
+
+        startBoot();
+
+        // Dodge Button
+        noBtn.addEventListener('mouseover', () => {
+            const x = Math.random() * (window.innerWidth - 150);
+            const y = Math.random() * (window.innerHeight - 50);
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = `${x}px`;
+            noBtn.style.top = `${y}px`;
+        });
+
+        // ACCEPT Logic
+        yesBtn.addEventListener('click', () => {
+            terminal.style.display = 'none';
+            scanlines.style.display = 'none';
+            
+            // Soft background
+            document.body.style.background = "linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)";
+            
+            flowerWrapper.style.display = 'block';
+
+            // Start the effects
+            startFlowerShower();
+            startButterflyFlight();
+        });
+
+        function startFlowerShower() {
+            const flowers = ['🌹', '🌸', '💐', '🌺', '🌻', '🌷', '🌼'];
+            
+            setInterval(() => {
+                const flower = document.createElement('div');
+                flower.classList.add('falling-flower');
+                flower.innerText = flowers[Math.floor(Math.random() * flowers.length)];
+                
+                flower.style.left = Math.random() * 100 + 'vw';
+                flower.style.animationDuration = Math.random() * 2 + 3 + 's';
+                flower.style.fontSize = Math.random() * 1.5 + 1.5 + 'rem';
+                
+                document.body.appendChild(flower);
+                setTimeout(() => flower.remove(), 5000);
+            }, 200);
+        }
+
+        function startButterflyFlight() {
+            // Butterflies fly UP and AROUND, distinct from falling flowers
+            setInterval(() => {
+                const bContainer = document.createElement('div');
+                bContainer.classList.add('flying-butterfly');
+                
+                // Randomly decide where they fly to (Left or Right)
+                const randomX = (Math.random() * 200) - 100; // -100vw to 100vw relative to start
+                bContainer.style.setProperty('--destX', `${randomX}vw`);
+                
+                bContainer.style.left = Math.random() * 100 + 'vw'; // Start position X
+                bContainer.style.animationDuration = Math.random() * 3 + 4 + 's'; // Slower, floaty
+                
+                // Inner butterfly for the flutter effect
+                const bInner = document.createElement('div');
+                bInner.classList.add('inner-butterfly');
+                bInner.innerText = '🦋';
+                
+                bContainer.appendChild(bInner);
+                document.body.appendChild(bContainer);
+                
+                setTimeout(() => bContainer.remove(), 8000);
+            }, 400);
+        }
+    </script>
+</body>
+</html>
